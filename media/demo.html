@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ResQGrid · SOS operations</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070f19;color:#edf5ff;font:15px/1.45 "Segoe UI",sans-serif;--mint:#54ebc1;--orange:#ff8054;--edge:#24384b;--muted:#a2b6ca;color-scheme:dark}
+main,nav{width:min(1320px,94%);margin:auto}
+header{border-bottom:1px solid var(--edge);background:#0a1420}
+nav,.line,.brand,.tag{display:flex;align-items:center;gap:12px}
+nav,.line{justify-content:space-between}nav{height:70px}
+.brand{font-size:23px;font-weight:720;letter-spacing:-1px}.brand span{color:var(--orange)}
+small,.tag,th,.mono,#clock{font:600 11px/1.5 Consolas,monospace;letter-spacing:1.1px;text-transform:uppercase;color:var(--muted)}
+.tag{color:#ffbc90;background:#ff854012;padding:6px 11px;border:1px solid #ff854035;border-radius:6px;gap:8px}
+.tag:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+main{margin:24px auto 48px}.hero,.panel{border:1px solid var(--edge);background:#0d1a29;border-radius:18px;overflow:hidden}
+.hero{display:grid;grid-template-columns:36% 64%;position:relative;background:radial-gradient(ellipse at 72% 50%,#123855 0,transparent 55%),#0c1928}
+.intro{padding:32px 0 34px 32px;z-index:1}
+small{color:var(--orange);letter-spacing:1.7px}
+h1,h2,p{margin:0}h1{font-size:clamp(34px,3.65vw,54px);line-height:1.04;letter-spacing:-.049em;margin:14px 0}h1 em{font-style:normal;color:var(--mint)}
+p{color:var(--muted)}.intro p{max-width:370px}
+form{display:grid;grid-template-columns:1fr 1.27fr 1fr;gap:12px;margin-top:24px}
+label{font-size:12px;font-weight:600;color:#bed0e0;min-width:0}
+button,select,input{font:600 14px "Segoe UI",sans-serif;border:1px solid #354a60;border-radius:8px;background:#0b1522;padding:10px;color:inherit;transition:.2s;min-width:0}
+select,input{width:100%;margin-top:6px;color:white;height:42px}
+button,select{cursor:pointer}button:hover:enabled,select:hover,input:hover{border-color:var(--mint);transform:translateY(-1px)}
+button:disabled{cursor:wait;opacity:.65}
+#submit{grid-column:1/-1;background:var(--orange);border:none;color:#23130e;font-size:16px;padding:13px;box-shadow:0 5px 22px #ff704322}
+#submit:after{content:' →';margin-left:10px}#submit:hover:enabled{background:#ff996f;box-shadow:0 5px 26px #ff70434a;transform:translateY(-2px)}
+.map{position:relative;display:grid;align-items:center;background:linear-gradient(90deg,#0c1928,transparent 14%),linear-gradient(#649dc510 1px,transparent 1px),linear-gradient(90deg,#649dc510 1px,transparent 1px);background-size:auto,42px 42px,42px 42px}
+.map svg{width:100%;overflow:visible}.map text{fill:white;font:700 19px "Segoe UI",sans-serif}.map .region{font:13px Consolas,monospace;fill:#b8cada}.map .sea{font:italic 14px Georgia;letter-spacing:3px;fill:#678fae}
+.radar{transform-box:fill-box;transform-origin:center;animation:pulse 2.8s infinite ease-out}
+@keyframes pulse{from{transform:scale(.5);opacity:1}to{transform:scale(2.4);opacity:0}}
+#trail{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.1s ease-out;filter:drop-shadow(0 0 5px #48ffdc)}
+[data-phase="1"] #trail,[data-phase="2"] #trail{stroke-dashoffset:0}
+#packet{opacity:0;offset-path:path("M170 124 Q380 6 510 300");filter:drop-shadow(0 0 7px #fff)}
+[data-phase="1"] #packet{animation:travel 1.15s ease-out infinite}
+@keyframes travel{0%{opacity:0;offset-distance:0}10%,90%{opacity:1}100%{opacity:0;offset-distance:100%}}
+[data-phase="2"] #destination{filter:drop-shadow(0 0 10px #54ebc1)}
+.panel{margin-top:18px;padding:21px 26px}
+h2{font-size:19px;letter-spacing:-.5px}#feedback{font-size:14px;color:#b9cbde}#feedback[data-kind="success"],.found{color:var(--mint)}#feedback[data-kind="error"]{color:#ff9e90}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:18px}
+article{display:flex;align-items:center;gap:13px;position:relative;border:1px solid var(--edge);padding:15px;border-radius:12px;background:#101f30;transition:.35s}
+article+article:before{position:absolute;content:"→";left:-27px;color:#65829b;font-size:20px}
+.icon{flex:none;width:42px;height:42px;border-radius:11px;display:grid;place-items:center;background:#22364c;color:#abc9e2}
+.icon svg{width:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+article p{font-size:12px}output{display:block;font:13px Consolas,monospace;margin-top:6px;color:#9fb9d4;overflow-wrap:anywhere}
+.active{border-color:var(--orange);box-shadow:inset 0 0 25px #ff805415}.active output{color:var(--orange)}.active .icon{animation:flash .65s infinite alternate;color:var(--orange)}
+@keyframes flash{to{box-shadow:0 0 18px #ff805450;background:#593827}}
+.done{border-color:#246457;background:#0d272c}.done output,.done .icon{color:var(--mint)}.done .icon{background:#16423f}.done{animation:pop .45s}
+@keyframes pop{50%{transform:translateY(-4px)}}
+.rows{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;margin-top:9px}td,th{padding:11px 15px 11px 0;border-bottom:1px solid var(--edge)}td{text-transform:capitalize}td:first-child{font:14px Consolas,monospace;text-transform:none}td:nth-child(3){color:#ffac85}tr:last-child td{border:none}tbody tr:hover{background:#152638}tbody tr:first-child{animation:appear .65s}
+@keyframes appear{from{opacity:.2;transform:translateY(5px)}}
+#refresh{flex:none;padding:7px 13px}#empty{padding-top:16px}
+@media(max-width:1050px){.hero{grid-template-columns:43% 57%}.intro{padding:22px 0 22px 20px}.steps{gap:23px}article{padding:10px;gap:8px}article+article:before{left:-21px}.panel{padding:17px}.icon{width:32px;height:36px}.line{flex-wrap:wrap}}
+@media(max-width:800px){.hero,.steps{grid-template-columns:1fr}.intro{padding:22px 20px 0}.intro p{max-width:none}.map{background-size:auto,30px 30px,30px 30px}.steps{gap:19px}article+article:before{content:"↓";top:-23px;left:20px;font-size:16px}#clock{display:none}.map text{font-size:24px}.map .region{font-size:18px}.tag{font-size:10px;padding:5px}.brand{font-size:20px;gap:6px}main{margin-top:12px}form{gap:6px;row-gap:12px}input,select{padding:5px;font-size:13px}.line{gap:6px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#replay{margin-top:10px;width:100%;color:var(--mint);background:#102635;border-color:#285064}
+#replay:hover{border-color:var(--mint)}
+.results-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+@media(max-width:500px){td,th{font-size:12px;padding-right:7px}td:first-child{font-size:12px;white-space:normal;overflow-wrap:anywhere;max-width:110px}}
+</style>
+<header><nav><div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="#ff8054" stroke-width="3"><path d="M4 14V5H14M22 5H32V14M32 22V31H22M14 31H4V22"/><path d="M2 18H12L16 11L21 25L25 18H34" stroke-linejoin="round"/></svg><div>ResQ<span>Grid</span></div></div>
+<div class="line"><time id="clock"></time><div id="mode" class="tag">Simulation</div><button id="auth" hidden></button></div></nav></header>
+<main>
+<section class="hero">
+<div class="intro"><small>AWS / Disaster response</small>
+<h1>One SOS.<br><em>Two regions.</em></h1>
+<p>Send a test request to Mumbai. Watch DynamoDB copy it to Singapore, then check that both IDs match.</p>
+<form class="form" id="sos-form">
+        <label class="field">SOS city<select name="geohash" required>
+          <option value="te7u">Mumbai</option><option value="tek9">Pune</option>
+          <option value="tes3">Nashik</option><option value="ttnf">Delhi</option>
+          <option value="tdr1">Bengaluru</option><option value="tf34">Chennai</option>
+          <option value="tepf">Hyderabad</option><option value="tunb">Kolkata</option>
+          <option value="w21z">Singapore</option>
+        </select></label>
+        <label class="field">Help needed <select name="needType"><option value="medical">Medical</option><option value="food">Food</option><option value="rescue">Rescue</option><option value="shelter">Shelter</option></select></label>
+        <label class="field">Severity <select name="severity"><option value="high">High</option><option value="critical">Critical</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+        <button class="action" id="submit" type="submit">Send test SOS</button>
+      </form><button type="button" hidden id="replay">↻ Replay recorded AWS test</button></div>
+<div class="map" id="map">
+<svg viewBox="0 0 760 390" role="img" aria-label="Illustrated AWS replication route from Mumbai to Singapore">
+<defs>
+<pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.65" fill="#396384"/></pattern>
+<linearGradient id="beam"><stop stop-color="#ff8750"/><stop offset="1" stop-color="#50ffcd"/></linearGradient>
+</defs>
+<g fill="url(#dots)" stroke="#457191" stroke-width=".7" opacity=".82">
+<path d="M0 15L60 28 85 22 102 42 137 55 119 65 147 86 159 78 167 96 170 124 183 161 202 204 219 224 229 214 230 195 245 185 246 151 270 131 276 118 293 115 324 81 363 72 373 76 386 58 402 85 414 111 425 108 437 95 448 113 445 142 457 160 454 187 466 202 462 215 474 236 484 230 508 259 514 295 503 300 473 274 465 248 450 236 445 209 454 176 461 142 474 122 489 138 511 130 511 152 542 175 553 158 585 143 575 108 543 74 535 47 564 30 584 38 616 26 652 25 682 2 717 0 760 13V-60H0Z"/>
+<path d="M230 209Q252 228 246 241L232 244Z M377 140l3 30 -4 -8z M384 185l5 12 -3 8z M396 212l9 15 -8 -2z M395 237l30 11 46 40 29 27 27 43 -16 13 -46 -40 -31 -40z M521 377l42 4 46 15 -29 9 -47 -9z M560 295l32 -17 33 -6 30 -48 16 11 10 25 -25 24 9 27 -38 37 -19 -5 -7 -17 -26 1z M704 83l13 -25 20 8 -7 27 18 34 -25 -18z M660 192l36 -49 -18 38z M700 318l13 -30 27 -3 10 10 -25 3 -12 46z"/>
+</g>
+<text x="133" y="312" class="sea">Indian Ocean</text>
+<path d="M170 124 Q380 6 510 300" stroke="url(#beam)" stroke-width="2.6" stroke-dasharray="6 6" fill="none"/>
+<path id="trail" pathLength="1" d="M170 124 Q380 6 510 300" stroke="url(#beam)" stroke-width="3.5" fill="none"/>
+<circle id="packet" r="6" fill="white"/>
+<g fill="#ff8054"><circle class="radar" cx="170" cy="124" r="16" opacity=".35"/><circle cx="170" cy="124" r="8" stroke="white" stroke-width="2"/></g>
+<g id="destination" fill="#54ebc1"><circle class="radar" style="animation-delay:-1s" cx="510" cy="300" r="16" opacity=".35"/><circle cx="510" cy="300" r="8" stroke="white" stroke-width="2"/></g>
+<g transform="translate(24 140)"><rect width="146" height="64" rx="10" fill="#071321" stroke="#be6d4f"/><text x="15" y="27">Mumbai</text><text x="15" y="49" class="region">ap-south-1</text></g>
+<g transform="translate(531 271)"><rect width="182" height="64" rx="10" fill="#071321" stroke="#399884"/><text x="15" y="27">Singapore</text><text x="15" y="49" class="region">ap-southeast-1</text></g>
+</svg></div></section>
+<section class="panel"><div class="line"><h2>Request journey</h2><p id="feedback" role="status">Local simulation · No AWS requests</p></div>
+<div class="steps">
+<article><div class="icon"><svg viewBox="0 0 24 24"><path d="M2 10L22 2 14 22 10 14Z M10 14L22 2"/></svg></div><div><b>1. Save in Mumbai</b><p>API Gateway → Lambda</p><output>POST /sos</output></div></article>
+<article><div class="icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5M3 12A9 3 0 0 0 21 12"/></svg></div><div><b>2. Replicate data</b><p>DynamoDB Global Tables</p><output>Waiting for a write</output></div></article>
+<article><div class="icon"><svg viewBox="0 0 24 24"><path d="M12 2L3 6V12Q4 19 12 22Q20 19 21 12V6Z M8 12L11 15 16 9"/></svg></div><div><b>3. Verify in Singapore</b><p>Read the same SOS by ID</p><output>GET /sos/{id}</output></div></article>
+</div></section>
+<section class="panel" aria-labelledby="results-title">
+      <div class="results-head"><h2 id="results-title">Singapore records</h2><button id="refresh" class="quiet" type="button">Refresh</button></div>
+      <div class="rows"><table><thead><tr><th scope="col">SOS ID</th><th scope="col">Help</th><th scope="col">Severity</th><th scope="col">Status</th></tr></thead><tbody id="records"></tbody></table></div>
+      <p id="empty" hidden>No SOS records found for this area.</p>
+    </section>
+  </div>
+</main>
+<script id="aws-config" type="application/json">{}</script>
+<script>
+  const config = JSON.parse(document.getElementById('aws-config').textContent);
+  const local = Boolean(config.local);
+  const live = local || Boolean(config.loginOrigin);
+  let connected = false;
+  const form = document.getElementById('sos-form');
+  const submit = document.getElementById('submit');
+  const refresh = document.getElementById('refresh');
+  const auth = document.getElementById('auth');
+  const feedback = document.getElementById('feedback');
+  const records = document.getElementById('records');
+  const geohash = form.elements.namedItem('geohash');
+  const city = () => geohash.selectedOptions[0].textContent;
+  const prefix = 'resqgrid.' + config.clientId + '.';
+  const previewItems = [{id:'preview-001',geohash:'te7u',needType:'medical',severity:'high',status:'open'}];
+  let working = false;
+  let pending = null;
+
+  function show(message, kind = '') {
+    feedback.textContent = message;
+    feedback.dataset.kind = kind;
+  }
+
+  function token() {
+    if(local) return connected;
+    if (!live) return '';
+    const session = JSON.parse(sessionStorage.getItem(prefix + 'token') ?? 'null');
+    return session && session.expiresAt > Date.now() ? session.value : '';
+  }
+
+  function controls() {
+    const signedIn = Boolean(token());
+    document.getElementById('replay').disabled = working;
+    submit.textContent = live ? 'Send test SOS' : 'Simulate SOS';
+    submit.disabled = refresh.disabled = working || (live && !signedIn);
+    auth.disabled = working;
+    auth.textContent = local ? (connected ? 'Check AWS' : 'Connect AWS') : (signedIn ? 'Sign out' : 'Sign in');
+    form.inert = working;
+  }
+
+  function randomHex(size) {
+    return Array.from(crypto.getRandomValues(new Uint8Array(size)), n => n.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function signIn() {
+    const verifier = randomHex(32);
+    const state = randomHex(16);
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    const challenge = btoa(String.fromCharCode(...hash)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    sessionStorage.setItem(prefix + 'login', JSON.stringify({state,verifier}));
+    const params = new URLSearchParams({client_id:config.clientId,response_type:'code',redirect_uri:config.callback,scope:config.scope,state,code_challenge_method:'S256',code_challenge:challenge});
+    location.assign(config.loginOrigin + '/oauth2/authorize?' + params);
+  }
+
+  async function finishLogin() {
+    const params = new URLSearchParams(location.search);
+    if (!params.has('code') && !params.has('error')) return;
+    history.replaceState(null, '', config.callback);
+    const attempt = JSON.parse(sessionStorage.getItem(prefix + 'login') ?? 'null');
+    sessionStorage.removeItem(prefix + 'login');
+    if (!attempt || params.get('state') !== attempt.state || !params.has('code')) throw new Error('Sign-in could not be completed. Please try again.');
+    const body = new URLSearchParams({grant_type:'authorization_code',client_id:config.clientId,code:params.get('code'),redirect_uri:config.callback,code_verifier:attempt.verifier});
+    const response = await fetch(config.loginOrigin + '/oauth2/token', {method:'POST',body,signal:AbortSignal.timeout(10000)});
+    if (!response.ok) throw new Error('Sign-in code exchange failed. Please try again.');
+    const result = await response.json();
+    sessionStorage.setItem(prefix + 'token', JSON.stringify({value:result.access_token,expiresAt:Date.now()+result.expires_in*1000}));
+  }
+
+  async function api(origin, path, body) {
+    const response = await fetch(origin + (local ? '' : '/web') + path, {
+      method: body ? 'POST' : 'GET',
+        headers: {...(local ? {'X-ResQGrid':config.local} : {authorization:'Bearer ' + token()}), ...(body && {'content-type':'application/json'})},
+      body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(10000),
+    });
+    if(local && [401,403,503].includes(response.status)) {
+      connected=false;
+      document.getElementById('mode').textContent='Check AWS';
+    } else if (response.status === 401) sessionStorage.removeItem(prefix + 'token');
+    const result = await response.json();
+    if (!response.ok) throw Object.assign(new Error(result.error || `AWS returned HTTP ${response.status}.`), {status:response.status});
+    return {...result,httpStatus:response.status};
+  }
+
+  function render(items) {
+    const rows = items.map(item => {
+      const row = document.createElement('tr');
+      for (const value of [item.id,item.needType,item.severity,item.status]) {
+        const cell = row.insertCell();
+        cell.textContent = value ?? '—';
+        if (value === 'open') cell.className = 'found';
+      }
+      return row;
+    });
+    records.replaceChildren(...rows);
+    document.getElementById('empty').hidden = items.length > 0;
+  }
+
+  async function loadRecords(area) {
+    const items = live
+      ? (await api(config.singapore, '/sos?geohash=' + encodeURIComponent(area))).items
+      : previewItems.filter(item => item.geohash === area);
+    render(items); document.getElementById('results-title').textContent='Singapore records · '+city();
+  }
+
+  async function throughUI(task) {
+    working = true;
+    controls();
+    try { await task(); }
+    catch (error) { stopTrace(); show(error.message, 'error'); }
+    finally { working = false; controls(); }
+  }
+
+  const steps = [...document.querySelectorAll('article')];
+  const map = document.getElementById('map');
+  const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+  function tick(){
+    document.getElementById('clock').textContent = new Date().toISOString().slice(11,19) + ' UTC';
+  }
+  tick();
+  setInterval(tick,1000);
+  function phase(n, write='', read='') {
+    map.dataset.phase = n;
+    const labels = [
+      ['Sending request…','Waiting for a write','Waiting for an ID'],
+      [write,'Checking replica…','Looking up SOS…'],
+      [write,'✓ Matching IDs',read],
+    ][n];
+    steps.forEach((el,i)=>{
+      el.className = i<n || n===2 ? 'done' : i===n ? 'active' : '';
+      el.querySelector('output').textContent = labels[i];
+    });
+  }
+  function stopTrace(){
+    if (!['0','1'].includes(map.dataset.phase)) return;
+    const written = map.dataset.phase==='1';
+    map.dataset.phase='stopped';
+    for(const step of steps){
+      if(step.className==='done') continue;
+      step.className='';
+      step.querySelector('output').textContent= written?'Unverified':'Not confirmed';
+    }
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if(working) return;
+    throughUI(async () => {
+      const fields = Object.fromEntries(new FormData(form));
+      const signature = JSON.stringify(fields);
+      if (pending?.signature !== signature) pending = {signature, requestId:'browser-' + randomHex(6)};
+      phase(0);
+      show(live?'Sending to Mumbai…':'Simulating a Mumbai write…');
+      const sample = {id:'preview-'+pending.requestId.slice(-6),...fields,status:'open'};
+      if(!live) await delay(850);
+      const created = live ? await api(config.mumbai,'/sos',{...fields,requestId:pending.requestId})
+        : {region:'ap-south-1',item:sample,httpStatus:201};
+      const id = created.item?.id;
+      if (!id || created.region !== 'ap-south-1') throw new Error('Could not confirm the Mumbai write.');
+      pending = null;
+      const write = 'HTTP '+created.httpStatus+' · '+id;
+      phase(1,write);
+      show((live?'':'Simulation · ')+id+' saved in Mumbai. Checking Singapore…');
+      if(!live) { await delay(1550); previewItems.unshift({...sample}); }
+      for (let attempt = 0; attempt < 5; attempt++) {
+        try {
+          const read = live ? await api(config.singapore, '/sos/' + encodeURIComponent(id))
+            : {region:'ap-southeast-1',item:previewItems[0],httpStatus:200};
+        if (read.region !== 'ap-southeast-1' || read.item?.id !== id || read.item.geohash!==fields.geohash || read.item.needType!==fields.needType || read.item.severity!==fields.severity) throw new Error('Singapore response did not match the Mumbai write.');
+          phase(2,write,'HTTP '+read.httpStatus+' · '+read.item.id);
+          render([read.item]);
+          document.getElementById('results-title').textContent='Latest Singapore read · '+city();
+          show(live?'Verified · Both regions returned the same SOS ID.':'Simulation complete · Both regions returned the same SOS ID.', 'success');
+          return;
+        } catch (error) {
+          if (error.status !== 404) throw error;
+          if (attempt < 4) await delay(1500);
+        }
+      }
+      stopTrace();
+      show(id + ' saved in Mumbai. Use Refresh to check Singapore again.');
+    });
+  });
+
+  refresh.addEventListener('click', () => {
+    if (!geohash.reportValidity()) return;
+    throughUI(async () => {
+      await loadRecords(geohash.value);
+      show(live ? 'Records loaded from Singapore.' : 'Local preview refreshed.');
+    });
+  });
+
+  async function checkLocal(login=false){
+    const mode=document.getElementById('mode');
+    connected=false;
+    mode.textContent='AWS offline';
+    show(login?'Complete sign-in in the AWS browser tab.':'Checking AWS session…');
+    const headers={'X-ResQGrid':config.local};
+    if(login) await fetch('/login',{method:'POST',headers});
+    for(let i=0;i<90;i++){
+      const res=await fetch('/status',{headers});
+      const info=await res.json();
+      if(info.waiting){await delay(2000);continue;}
+      if(!info.connected) throw new Error(info.error || 'Choose Connect AWS to sign in.');
+      connected=true;
+      mode.textContent='Live AWS';
+      await loadRecords(geohash.value);
+      show('Connected · Singapore records loaded for '+city()+'.','success');
+      return;
+    }
+    throw new Error('Login timed out. Choose Connect AWS.');
+  }
+  geohash.addEventListener('change',()=>{
+    map.dataset.phase='';
+    steps.forEach((step,i)=>{
+      step.className='';
+      step.querySelector('output').textContent=['POST /sos','Waiting for a write','GET /sos/{id}'][i];
+    });
+    render([]);
+    if(!working && !refresh.disabled) refresh.click();
+  });
+  auth.addEventListener('click', () => {
+    if(local) return throughUI(()=>checkLocal(!connected));
+    if (!token()) return throughUI(signIn);
+    sessionStorage.removeItem(prefix + 'token');
+    location.assign(config.loginOrigin + '/logout?' + new URLSearchParams({client_id:config.clientId,logout_uri:config.callback}));
+  });
+
+  controls();
+  if(local){
+    auth.hidden=false;
+    throughUI(()=>checkLocal());
+  } else if (live) {
+    document.getElementById('mode').textContent = 'AWS lab';
+    auth.hidden = false; show('Checking AWS sign-in…');
+    throughUI(async () => {
+      await finishLogin();
+      if (token()) { await loadRecords(geohash.value); show('Records loaded from Singapore.'); }
+      else show('Sign in to submit and look up test requests.');
+    });
+  } else {
+    const replay = document.getElementById('replay');
+    const mode = document.getElementById('mode');
+    const recorded = {id:'api-lab-87f137e9a0',geohash:'te7u',needType:'medical',severity:'high',status:'open'};
+    replay.hidden = false;
+    function simulation(){
+      mode.textContent='Simulation';
+      document.getElementById('results-title').textContent='Singapore records';
+      render(previewItems.filter(item=>item.geohash===geohash.value));
+    }
+    form.addEventListener('submit',simulation,true);
+    refresh.addEventListener('click',()=>{
+      if(mode.textContent!=='AWS replay') return;
+      simulation();
+      map.dataset.phase='';
+      steps.forEach((el,i)=>{
+        el.className='';
+        el.querySelector('output').textContent=['POST /sos','Waiting for a write','GET /sos/{id}'][i];
+      });
+    },true);
+    replay.addEventListener('click',()=>{
+      if(working) return;
+      throughUI(async()=>{
+        mode.textContent='AWS replay';
+        form.reset();
+        document.getElementById('results-title').textContent='Recorded AWS test · 12 Dec 2026 · 14:18:42 UTC';
+        render([]);
+        phase(0);
+        show('Replay · Mumbai received a high priority medical SOS.');
+        await delay(850);
+        const write='HTTP 201 · '+recorded.id;
+        phase(1,write);
+        show('Replay · Mumbai created the record. Checking Singapore…');
+        await delay(1550);
+        phase(2,write,'HTTP 200 · '+recorded.id);
+        render([recorded]);
+        show('Recorded result · Singapore returned the same SOS ID.','success');
+      });
+    });
+    render(previewItems);
+  }
+</script>
+</html>
