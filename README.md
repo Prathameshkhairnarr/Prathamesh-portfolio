@@ -1,7 +1,7 @@
-# Prathamesh Khairnar · Cloud portfolio
+# Prathamesh Khairnar · AWS portfolio
 
-[Open the portfolio](https://proftfolio-theta.vercel.app/) · [ResQGrid source](https://github.com/Prathameshkhairnarr/ResQGrid)
+[Portfolio](https://proftfolio-theta.vercel.app/) · [ResQGrid](https://github.com/Prathameshkhairnarr/ResQGrid)
 
-The interactive cloud diagram explains four AWS services. The first project pairs an offline ResQGrid simulation with a screenshot of a verified Mumbai-to-Singapore AWS test. Five additional projects are grouped by voice, AI agents and computer vision.
+Select Mumbai or Singapore on the route map to explore a recorded AWS test. The embedded dashboard runs a separate offline simulation. The page uses plain HTML, CSS and JavaScript. Open index.html or serve this folder with a static server.
 
-Open `index.html` in a browser or serve the directory with a static file server. The site uses plain HTML, CSS and JavaScript with a local copy of Manrope under the [SIL Open Font License](media/OFL.txt). No AWS credentials or build step are needed.
+The map uses simplified coastlines from [Natural Earth](https://www.naturalearthdata.com/) at 1:50m. The arc illustrates data replication between AWS regions. Fonts are bundled under the SIL Open Font License for [Newsreader](media/Newsreader-OFL.txt) and [Manrope](media/OFL.txt).

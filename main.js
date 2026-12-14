@@ -32,26 +32,30 @@ function explain(i){
  $('#next').onclick=()=>explain((i+1)%4);
  $('#jump').onclick=()=>{modal.close();location.hash='projects'};
 }
-$('#tour').onclick=()=>explain(0);
-services.forEach(([name,x,y,color,icon],i)=>{
- const node=document.createElement('button');
- node.className='node';node.style.cssText='left:'+x/6.8+'%;top:'+y/5.5+'%;--c:'+color;
- node.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">'+icon+'</svg>'+name;
- node.onclick=()=>explain(i);
- $('#nodes').append(node);
- const path='M'+(x-340)+' '+(y-345)+' v'+(i<2?51:-44)+' L0 -41';
- $('#paths').insertAdjacentHTML('beforeend','<path d="'+path+'" fill="none" stroke="'+color+'" opacity=".46" stroke-width="2"/><path class="packet" d="'+path+'" fill="none" stroke="'+color+'" stroke-width="4" stroke-dasharray="26 304" style="animation-delay:-'+i*.78+'s"/>');
-});
-for(let i=0;i<54;i++)$('#dust').insertAdjacentHTML('beforeend','<circle cx="'+(29+i*147%630)+'" cy="'+(29+i*83%468)+'" r="'+(i%3*.5+.65)+'" class="blink" style="animation-delay:-'+i*.31+'s" fill="#78cfff" opacity=".7"/>');
-for(let i=0;i<13;i++)$('#beam').insertAdjacentHTML('beforeend','<path d="M'+(i*13-78)+' -66v-92" stroke="#8af5ff" stroke-width="2" stroke-dasharray="11 119" class="beam" style="animation-delay:-'+i*.44+'s"/>');
-const stage=$('.stage');
-stage.onpointermove=e=>{
- if(e.pointerType!=='mouse'||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const r=stage.getBoundingClientRect();
- stage.style.transform='perspective(900px) rotateY('+((e.clientX-r.left)/r.width-.5)*12+'deg) rotateX('+(0.5-(e.clientY-r.top)/r.height)*9+'deg)';
-};
-stage.onpointerleave=()=>stage.style.transform='';
 
+services.forEach(([name,x,y,color,icon],i)=>{
+ const btn=document.createElement('button');
+ btn.className='node';
+ btn.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none">'+icon+'</svg>'+name+' ↗';
+ btn.onclick=()=>explain(i);
+ $('#nodes').append(btn);
+});
+const trace=[
+ ['Mumbai','01 / Write · ap-south-1','A test SOS from Pune reached the Mumbai API. Lambda checked the request and saved it in DynamoDB.','POST /sos · 201 Created'],
+ ['Singapore','02 / Read · ap-southeast-1','DynamoDB Global Tables copied the record to Singapore. The Singapore API returned the same ID, and a city search found it again.','GET /sos/api-browser-7453ae6b8b19 · 200 OK']
+];
+function locationDetail(i){
+ const [city,label,body,result]=trace[i];
+ openPanel(city,'<small>'+label+'</small><p>'+body+'</p><code>'+result+'</code><div class="actions"><button class="primary" id="advance">'+(i?'See test result':'Follow to Singapore')+' →</button><button id="try">Run simulation</button></div>');
+ $('#advance').onclick=()=>i?$('#proof').click():locationDetail(1);
+ $('#try').onclick=()=>$('#demo').click();
+}
+$('#tour').onclick=()=>locationDetail(0);
+all('.pin').forEach(btn=>btn.onclick=()=>locationDetail(+btn.dataset.region));
+function clock(){
+ $('#ist').textContent='Nashik / '+new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})+' IST';
+}
+clock();setInterval(clock,30000);
 const projects=[
  ['Rakshika','Voice','Disaster response by phone','A voice agent that takes calls over SIP and gathers incident details through conversation. This prototype explores how to collect a structured report when someone cannot fill out a form.','LiveKit|SIP|Python',null,null],
  ['ElderCare AI','Voice','Voice companion for seniors','I built voice check-ins and reminders for older adults. An SMS classifier uses TF-IDF and XGBoost to give suspicious messages a risk score.','Flutter|FastAPI|Firebase|XGBoost','ElderCareAI'],
@@ -66,7 +70,7 @@ function render(filter){
   let card=document.createElement('button');
   card.className='card';
   const img='<img loading="lazy" src="media/'+(i<4?'cert'+i+'.webp':'vision.svg')+'" alt="">';
-  card.innerHTML=img+'<strong>'+title+' ↗</strong><em>'+label+'</em>';
+  card.innerHTML='<small>0'+(i+2)+'</small><strong>'+title+'</strong><em>'+label+'</em><span>↗</span>';
   card.onclick=()=>openPanel(title,img+'<p>'+description+'</p>'+tags(stack)+'<div class="actions">'+(repo?link(github+repo,'GitHub'):link('mailto:khairnarprathamesh19@gmail.com?subject=Rakshika','Ask about Rakshika'))+(site?link(site,'Live demo'):'')+'</div>');
   $('#cards').append(card);
  });
